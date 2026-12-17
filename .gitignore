@@ -1,0 +1,3 @@
+data/raw/*.csv
+.DS_Store
+*.log
