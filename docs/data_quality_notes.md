@@ -83,7 +83,7 @@ Counts match the published dataset: YES
 - **Result:** **547** orders.
 - **Why it matters:** joining reviews straight onto orders would duplicate order rows and inflate order counts, revenue and averages.
 - **Decision:** `order_facts` keeps exactly one review per order: the one with the latest `review_answer_timestamp`, with `review_pk` as the tiebreaker. The latest review is treated as the customer's final opinion.
-- **Verification:** pending. After building `order_facts` `SELECT COUNT(*) FROM order_facts` must equal the `orders` row count (99,441), confirming no duplication.
+- **Verification:** `SELECT COUNT(*) FROM order_facts` return **99,441**, equal to the `orders` row count, confirming no duplication. Total item revenue in the view also matches `SUM(price)` in `order_items`, and the view shows 775 orders with `NULL` revenue and 8 delivered orders with no delivery time, matching Checks 5 and 3.
 
 ### Check 8: `customer_id` vs. real customers
 - **Query:** `COUNT(*)` vs. `COUNT(DISTINCT customer_unique_id)` in `customers`.
