@@ -33,3 +33,28 @@ WHERE order_status = 'delivered' AND days_vs_estimate IS NOT NULL
 GROUP BY customer_state
 HAVING COUNT(*) >= 200
 ORDER BY pct_late DESC;
+
+-- Module C1: Review score by lateness bucket
+SELECT
+    lateness_bucket,
+    COUNT(*) AS orders,
+    ROUND(AVG(review_score), 2) AS avg_score,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE review_score <= 2) / COUNT(*), 1) AS pct_1_2_stars
+FROM order_facts
+WHERE order_status = 'delivered'
+    AND review_score IS NOT NULL
+    AND lateness_bucket IS NOT NULL
+GROUP BY lateness_bucket
+ORDER BY lateness_bucket;
+
+-- Module C2: How much of the bad review volume is late orders?
+SELECT
+    COUNT(*) FILTER (WHERE review_score <= 2) AS bad_reviews,
+    COUNT(*) FILTER (WHERE review_score <= 2 AND days_vs_estimate > 0) AS bad_and_late,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE days_vs_estimate > 0) / COUNT(*), 1) AS pct_orders_late,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE review_score <= 2 AND days_vs_estimate > 0)
+    / NULLIF(COUNT(*) FILTER (WHERE review_score <= 2), 0), 1) AS pct_of_bad_reviews_that_are_late
+FROM order_facts
+WHERE order_status = 'delivered'
+    AND review_score IS NOT NULL
+    AND days_vs_estimate IS NOT NULL;

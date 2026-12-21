@@ -1,0 +1,5 @@
+lateness_bucket,orders,avg_score,pct_1_2_stars
+1 On time or early,89443,4.29,9.3
+2 Late 1-3 days,1852,3.29,32.1
+3 Late 4-7 days,1748,2.10,67.7
+4 Late 8+ days,2781,1.70,79.3
