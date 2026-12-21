@@ -20,3 +20,16 @@ SELECT
 FROM monthly
 WINDOW w AS (ORDER BY purchase_month)
 ORDER BY purchase_month;
+
+-- Module B: Delivery performance by state
+-- Late = delivered after the estimated delivery date. States with fewer than 200 delivered orders are excluded.
+SELECT
+    customer_state,
+    COUNT(*) AS delivered_orders,
+    ROUND(AVG(delivery_days), 1) AS avg_delivery_days,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE days_vs_estimate > 0) / COUNT(*), 1) AS pct_late
+FROM order_facts
+WHERE order_status = 'delivered' AND days_vs_estimate IS NOT NULL
+GROUP BY customer_state
+HAVING COUNT(*) >= 200
+ORDER BY pct_late DESC;
