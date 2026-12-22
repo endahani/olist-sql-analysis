@@ -86,3 +86,46 @@ SELECT
 FROM cat
 ORDER BY revenue DESC
 LIMIT 15;
+
+-- Module E: Seller lateness quartiles
+-- Sellers with fewer than 30 delivered orders are excluded.
+WITH seller_orders AS (
+    SELECT
+        seller_id,
+        order_id,
+        SUM(price) AS revenue
+    FROM order_items
+    GROUP BY seller_id, order_id
+),
+
+seller_stats AS (
+    SELECT
+        so.seller_id,
+        COUNT(*) AS orders,
+        ROUND(SUM(so.revenue), 0) AS revenue,
+        ROUND(AVG(f.review_score), 2) AS avg_review,
+        ROUND(100.0 * AVG((f.days_vs_estimate > 0)::int), 1) AS pct_late
+    FROM seller_orders so
+    JOIN order_facts f ON f.order_id = so.order_id
+    WHERE f.order_status = 'delivered' AND f.days_vs_estimate IS NOT NULL
+    GROUP BY so.seller_id
+    HAVING COUNT(*) >= 30
+),
+
+scored AS (
+    SELECT
+        *,
+        NTILE(4) OVER (ORDER BY pct_late DESC, seller_id) AS risk_quartile
+    FROM seller_stats
+)
+
+SELECT
+    risk_quartile,
+    COUNT(*) AS sellers,
+    SUM(revenue) AS revenue,
+    ROUND(100.0 * SUM(revenue) / SUM(SUM(revenue)) OVER(), 1) AS pct_of_revenue,
+    ROUND(AVG(avg_review), 2) AS avg_review,
+    ROUND(AVG(pct_late), 1) AS avg_pct_late
+FROM scored
+GROUP BY risk_quartile
+ORDER BY risk_quartile
