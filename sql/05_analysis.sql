@@ -128,4 +128,53 @@ SELECT
     ROUND(AVG(pct_late), 1) AS avg_pct_late
 FROM scored
 GROUP BY risk_quartile
-ORDER BY risk_quartile
+ORDER BY risk_quartile;
+
+-- Module F1: Repeate purchase rate
+WITH cust AS (
+    SELECT
+        customer_unique_id,
+        COUNT(*) AS orders
+    FROM order_facts
+    WHERE order_status = 'delivered'
+    GROUP BY 1
+)
+
+SELECT
+    COUNT(*) AS customers,
+    COUNT(*) FILTER (WHERE orders > 1) AS repeat_customers,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE orders > 1) / COUNT(*), 2) AS repeat_pct
+FROM cust;
+
+-- Module F2: Monthly cohort retention (2017 cohorts)
+WITH first_order AS (
+    SELECT
+        customer_unique_id,
+        MIN(purchase_month) AS cohort_month
+    FROM order_facts
+    WHERE order_status = 'delivered'
+    GROUP BY 1
+),
+
+activity AS (
+    SELECT
+        DISTINCT f.customer_unique_id,
+        fo.cohort_month,
+        (EXTRACT(YEAR FROM AGE(f.purchase_month, fo.cohort_month)) * 12
+        + EXTRACT(MONTH FROM AGE(f.purchase_month, fo.cohort_month)))::INT AS month_number
+    FROM order_facts f
+    JOIN first_order fo
+        ON fo.customer_unique_id = f.customer_unique_id
+    WHERE f.order_status = 'delivered'
+)
+
+SELECT
+    cohort_month,
+    month_number,
+    COUNT(*) AS active_customers,
+    ROUND(100.0 * COUNT(*) /
+        FIRST_VALUE(COUNT(*)) OVER (PARTITION BY cohort_month ORDER BY month_number), 1) AS retention_pct
+FROM activity
+WHERE cohort_month BETWEEN '2017-01-01' AND '2017-12-01'
+GROUP BY cohort_month, month_number
+ORDER BY cohort_month, month_number;
