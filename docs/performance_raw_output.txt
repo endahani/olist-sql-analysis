@@ -1,0 +1,156 @@
+CREATE INDEX
+ANALYZE
+ rows_for_this_seller 
+----------------------
+                   45
+(1 row)
+
+=== TEST 1 WITH INDEX: run 1 (warm-up) ===
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=104.36..104.37 rows=1 width=40) (actual time=0.072..0.072 rows=1.00 loops=1)
+   Buffers: shared hit=40
+   ->  Bitmap Heap Scan on order_items  (cost=4.63..104.23 rows=27 width=6) (actual time=0.018..0.058 rows=45.00 loops=1)
+         Recheck Cond: (seller_id = '718539d38d07dd351c76db862760e2e2'::text)
+         Heap Blocks: exact=37
+         Buffers: shared hit=40
+         ->  Bitmap Index Scan on idx_items_seller  (cost=0.00..4.62 rows=27 width=0) (actual time=0.007..0.008 rows=45.00 loops=1)
+               Index Cond: (seller_id = '718539d38d07dd351c76db862760e2e2'::text)
+               Index Searches: 1
+               Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=24
+ Planning Time: 0.112 ms
+ Execution Time: 0.088 ms
+(14 rows)
+
+=== TEST 1 WITH INDEX: run 2 (record) ===
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=104.36..104.37 rows=1 width=40) (actual time=0.050..0.051 rows=1.00 loops=1)
+   Buffers: shared hit=40
+   ->  Bitmap Heap Scan on order_items  (cost=4.63..104.23 rows=27 width=6) (actual time=0.017..0.039 rows=45.00 loops=1)
+         Recheck Cond: (seller_id = '718539d38d07dd351c76db862760e2e2'::text)
+         Heap Blocks: exact=37
+         Buffers: shared hit=40
+         ->  Bitmap Index Scan on idx_items_seller  (cost=0.00..4.62 rows=27 width=0) (actual time=0.009..0.009 rows=45.00 loops=1)
+               Index Cond: (seller_id = '718539d38d07dd351c76db862760e2e2'::text)
+               Index Searches: 1
+               Buffers: shared hit=3
+ Planning Time: 0.090 ms
+ Execution Time: 0.066 ms
+(12 rows)
+
+BEGIN
+DROP INDEX
+=== TEST 1 WITHOUT INDEX: run 1 (warm-up) ===
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3728.26..3728.27 rows=1 width=40) (actual time=8.344..8.344 rows=1.00 loops=1)
+   Buffers: shared hit=2320
+   ->  Seq Scan on order_items  (cost=0.00..3728.12 rows=27 width=6) (actual time=0.087..8.328 rows=45.00 loops=1)
+         Filter: (seller_id = '718539d38d07dd351c76db862760e2e2'::text)
+         Rows Removed by Filter: 112605
+         Buffers: shared hit=2320
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.070 ms
+ Execution Time: 8.360 ms
+(10 rows)
+
+=== TEST 1 WITHOUT INDEX: run 2 (record) ===
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3728.26..3728.27 rows=1 width=40) (actual time=7.702..7.703 rows=1.00 loops=1)
+   Buffers: shared hit=2320
+   ->  Seq Scan on order_items  (cost=0.00..3728.12 rows=27 width=6) (actual time=0.103..7.691 rows=45.00 loops=1)
+         Filter: (seller_id = '718539d38d07dd351c76db862760e2e2'::text)
+         Rows Removed by Filter: 112605
+         Buffers: shared hit=2320
+ Planning Time: 0.038 ms
+ Execution Time: 7.715 ms
+(8 rows)
+
+ROLLBACK
+=== TEST 2 WITH INDEX: run 1 (warm-up) ===
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=6.60..16931.71 rows=2363 width=73) (actual time=0.267..113.809 rows=3095.00 loops=1)
+   Group Key: seller_id
+   Buffers: shared hit=93361
+   ->  Incremental Sort  (cost=6.60..16057.30 rows=112650 width=72) (actual time=0.085..91.518 rows=112650.00 loops=1)
+         Sort Key: seller_id, order_id
+         Presorted Key: seller_id
+         Full-sort Groups: 976  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+         Pre-sorted Groups: 1209  Sort Method: quicksort  Average Memory: 190kB  Peak Memory: 207kB
+         Buffers: shared hit=93361
+         ->  Index Scan using idx_items_seller on order_items  (cost=0.42..11461.75 rows=112650 width=72) (actual time=0.008..51.394 rows=112650.00 loops=1)
+               Index Searches: 1
+               Buffers: shared hit=93361
+ Planning:
+   Buffers: shared hit=32
+ Planning Time: 0.147 ms
+ Execution Time: 113.969 ms
+(16 rows)
+
+=== TEST 2 WITH INDEX: run 2 (record) ===
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=6.60..16931.71 rows=2363 width=73) (actual time=0.256..130.046 rows=3095.00 loops=1)
+   Group Key: seller_id
+   Buffers: shared hit=93361
+   ->  Incremental Sort  (cost=6.60..16057.30 rows=112650 width=72) (actual time=0.086..105.924 rows=112650.00 loops=1)
+         Sort Key: seller_id, order_id
+         Presorted Key: seller_id
+         Full-sort Groups: 976  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+         Pre-sorted Groups: 1209  Sort Method: quicksort  Average Memory: 190kB  Peak Memory: 207kB
+         Buffers: shared hit=93361
+         ->  Index Scan using idx_items_seller on order_items  (cost=0.42..11461.75 rows=112650 width=72) (actual time=0.013..62.376 rows=112650.00 loops=1)
+               Index Searches: 1
+               Buffers: shared hit=93361
+ Planning Time: 0.094 ms
+ Execution Time: 130.246 ms
+(14 rows)
+
+BEGIN
+DROP INDEX
+=== TEST 2 WITHOUT INDEX: run 1 (warm-up) ===
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=17522.17..18678.21 rows=2363 width=73) (actual time=181.955..231.322 rows=3095.00 loops=1)
+   Group Key: seller_id
+   Buffers: shared hit=2320, temp read=1139 written=1142
+   ->  Sort  (cost=17522.17..17803.80 rows=112650 width=72) (actual time=181.932..209.224 rows=112650.00 loops=1)
+         Sort Key: seller_id, order_id
+         Sort Method: external merge  Disk: 9112kB
+         Buffers: shared hit=2320, temp read=1139 written=1142
+         ->  Seq Scan on order_items  (cost=0.00..3446.50 rows=112650 width=72) (actual time=0.012..11.614 rows=112650.00 loops=1)
+               Buffers: shared hit=2320
+ Planning:
+   Buffers: shared hit=7
+ Planning Time: 0.118 ms
+ Execution Time: 233.251 ms
+(13 rows)
+
+=== TEST 2 WITHOUT INDEX: run 2 (record) ===
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=17522.17..18678.21 rows=2363 width=73) (actual time=167.670..218.586 rows=3095.00 loops=1)
+   Group Key: seller_id
+   Buffers: shared hit=2320, temp read=1139 written=1142
+   ->  Sort  (cost=17522.17..17803.80 rows=112650 width=72) (actual time=167.646..195.988 rows=112650.00 loops=1)
+         Sort Key: seller_id, order_id
+         Sort Method: external merge  Disk: 9112kB
+         Buffers: shared hit=2320, temp read=1139 written=1142
+         ->  Seq Scan on order_items  (cost=0.00..3446.50 rows=112650 width=72) (actual time=0.011..11.525 rows=112650.00 loops=1)
+               Buffers: shared hit=2320
+ Planning Time: 0.093 ms
+ Execution Time: 220.038 ms
+(11 rows)
+
+ROLLBACK
+    indexname     
+------------------
+ idx_items_seller
+(1 row)
+
